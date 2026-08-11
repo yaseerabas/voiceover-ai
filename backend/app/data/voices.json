@@ -1,0 +1,11 @@
+{
+  "voices": [
+    {"id": "vibrant-youth", "name": "Vibrant Youth", "gender": "female", "use_cases": ["audiobook", "video dubbing"]},
+    {"id": "lively-girl", "name": "Lively Girl", "gender": "female", "use_cases": ["audiobook", "video dubbing"]},
+    {"id": "soft-spoken-gentleman", "name": "Soft-spoken Gentleman", "gender": "male", "use_cases": ["emotional companionship", "audiobook"]},
+    {"id": "magnetic-voiced-male", "name": "Magnetic-voiced Male", "gender": "male", "use_cases": ["audiobook", "video dubbing"]},
+    {"id": "zixinnansheng", "name": "Confident Male", "gender": "male", "use_cases": ["audiobook", "education", "marketing"]},
+    {"id": "elegantgentle-female", "name": "Elegant Gentle", "gender": "female", "use_cases": ["voice-over", "education"]},
+    {"id": "livelybreezy-female", "name": "Lively Breezy", "gender": "female", "use_cases": ["marketing", "customer service"]}
+  ]
+}
