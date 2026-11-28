@@ -12,6 +12,31 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `docs/architecture.md` — full system architecture documentation (pipeline,
   data model, API surface, deployment model).
 
+### Changed
+
+- **StepAudio 3 TTS** — upgraded the synthesis model from `stepaudio-2.5-tts`
+  to `stepaudio-3-tts`; global delivery instructions now allow up to 500
+  characters.
+- **Expressive scripts** — the script writer prompt now embeds the
+  `stepaudio-3-tts-scripting` skill, so segments include a persona/tone
+  instruction plus purposeful inline `()` performance cues.
+- **Language-aware synthesis** — the generation language is mapped to a
+  StepAudio language code (`en`, `zh`, `ja`, `ko`, `fr`, `es`) instead of
+  always defaulting to English.
+- **Playable audio** — `/generations/{id}/audio` proxies audio for both local
+  and R2 storage with a real `audio/*` content type, and the detail page plays
+  the downloaded blob instead of relying on an expiring URL. R2 uploads now set
+  `ContentType`.
+- **Cloned voices** — `GET /voices?include_cloned=true` merges the account's
+  cloned voices from `/v1/audio/voices` into the catalog.
+- **History cards** — fixed text overflow by applying card padding and proper
+  truncation/min-width handling.
+- **PCM output** — raw PCM chunks are decoded and exported correctly.
+
+### Fixed
+
+- Persisted `audio_url` no longer stores an expiring R2 presigned URL.
+
 ## [0.1.0] - 2026-08-11
 
 ### Added

@@ -1,9 +1,10 @@
 """Audio merging — concatenate chunk audio by order, inserting silence."""
 import io
 import logging
-from pathlib import Path
 
 from pydub import AudioSegment
+
+from app.services.tts import decode_audio
 
 logger = logging.getLogger(__name__)
 
@@ -26,7 +27,7 @@ def merge_audio(
     segments: list[AudioSegment] = []
     for order, data, fmt in audio_items:
         try:
-            seg = AudioSegment.from_file(io.BytesIO(data), format=fmt)
+            seg = decode_audio(data, fmt)
         except Exception as exc:  # noqa: BLE001 — fail loudly on bad input
             raise ValueError(f"chunk order {order} is not decodable audio: {exc}") from exc
         segments.append(seg)
@@ -43,7 +44,8 @@ def merge_audio(
         merged += seg
 
     buffer = io.BytesIO()
-    export_kwargs: dict = {"format": output_format}
+    export_format = "raw" if output_format == "pcm" else output_format
+    export_kwargs: dict = {"format": export_format}
     if output_format == "mp3":
         export_kwargs["bitrate"] = "192k"
     merged.export(buffer, **export_kwargs)

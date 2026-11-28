@@ -203,5 +203,6 @@ def test_voices_endpoint(client):
     r = c.get("/api/v1/voices")
     assert r.status_code == 200
     voices = r.json()
-    assert len(voices) > 30
+    # StepFun exposes twelve system voices for stepaudio-3-tts.
+    assert len(voices) >= 12
     assert all("id" in v and "name" in v for v in voices)

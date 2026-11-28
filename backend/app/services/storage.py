@@ -9,6 +9,21 @@ from app.core.config import get_settings
 AUDIO_SUBDIR = "audio"
 FINAL_SUBDIR = "final"
 
+# Browsers need a real audio MIME type to play a file (and R2 will otherwise
+# serve objects as application/octet-stream).
+MEDIA_TYPES = {
+    "mp3": "audio/mpeg",
+    "wav": "audio/wav",
+    "flac": "audio/flac",
+    "opus": "audio/ogg",
+    "pcm": "audio/L16",
+}
+
+
+def media_type_for(key: str) -> str:
+    suffix = key.rsplit(".", 1)[-1].lower()
+    return MEDIA_TYPES.get(suffix, "application/octet-stream")
+
 
 class StorageBackend(ABC):
     @abstractmethod
@@ -64,7 +79,12 @@ class R2Backend(StorageBackend):
         )
 
     def save(self, key: str, data: bytes) -> str:
-        self.client.put_object(Bucket=self.bucket, Key=key, Body=data)
+        self.client.put_object(
+            Bucket=self.bucket,
+            Key=key,
+            Body=data,
+            ContentType=media_type_for(key),
+        )
         return key
 
     def read(self, key: str) -> bytes:

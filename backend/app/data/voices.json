@@ -1,11 +1,16 @@
 {
   "voices": [
-    {"id": "vibrant-youth", "name": "Vibrant Youth", "gender": "female", "use_cases": ["audiobook", "video dubbing"]},
-    {"id": "lively-girl", "name": "Lively Girl", "gender": "female", "use_cases": ["audiobook", "video dubbing"]},
+    {"id": "vibrant-youth", "name": "Vibrant Youth", "gender": "male", "use_cases": ["audiobook", "video dubbing", "voice assistant"]},
+    {"id": "lively-girl", "name": "Lively Girl", "gender": "female", "use_cases": ["audiobook", "video dubbing", "voice assistant"]},
     {"id": "soft-spoken-gentleman", "name": "Soft-spoken Gentleman", "gender": "male", "use_cases": ["emotional companionship", "audiobook"]},
     {"id": "magnetic-voiced-male", "name": "Magnetic-voiced Male", "gender": "male", "use_cases": ["audiobook", "video dubbing"]},
-    {"id": "zixinnansheng", "name": "Confident Male", "gender": "male", "use_cases": ["audiobook", "education", "marketing"]},
-    {"id": "elegantgentle-female", "name": "Elegant Gentle", "gender": "female", "use_cases": ["voice-over", "education"]},
-    {"id": "livelybreezy-female", "name": "Lively Breezy", "gender": "female", "use_cases": ["marketing", "customer service"]}
+    {"id": "zixinnansheng", "name": "Confident Male", "gender": "male", "use_cases": ["audiobook", "emotional companionship", "education", "marketing"]},
+    {"id": "elegantgentle-female", "name": "Elegant Gentle", "gender": "female", "use_cases": ["customer service", "voice-over", "education", "emotional companionship"]},
+    {"id": "livelybreezy-female", "name": "Lively Breezy", "gender": "female", "use_cases": ["emotional companionship", "education", "marketing"]},
+    {"id": "Alfie", "name": "Alfie", "gender": "male", "use_cases": ["audiobook", "video dubbing"]},
+    {"id": "Ethan", "name": "Ethan", "gender": "male", "use_cases": ["audiobook", "video dubbing"]},
+    {"id": "Matthew", "name": "Matthew", "gender": "male", "use_cases": ["audiobook", "video dubbing"]},
+    {"id": "qingshunvsheng", "name": "Qingshu Female", "gender": "female", "use_cases": ["voice-over", "education"]},
+    {"id": "tianrunnvsheng", "name": "Tianrun Female", "gender": "female", "use_cases": ["voice-over", "education"]}
   ]
 }

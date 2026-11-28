@@ -27,3 +27,5 @@ dist/
 Thumbs.db
 .idea/
 .vscode/
+opencode.jsonc
+.agents/

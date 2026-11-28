@@ -5,7 +5,7 @@ from pydantic import BaseModel, Field
 class ScriptSegment(BaseModel):
     id: int
     speaker: str
-    instruction: str = Field(default="", max_length=200)
+    instruction: str = Field(default="", max_length=500)
     text: str
     pause_duration: int | None = Field(default=None, ge=0)
     estimated_characters: int | None = None

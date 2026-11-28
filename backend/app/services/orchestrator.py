@@ -195,6 +195,7 @@ def _synthesize_eager(db: Session, gen: Generation, chunks: list[Chunk]) -> None
                 instruction=chunk.instruction,
                 text=chunk.text,
                 response_format=gen.output_format.value,
+                language=gen.language,
             )
             key = chunk_key(str(gen.id), str(chunk.id), result.format)
             storage.save(key, result.audio)
@@ -242,7 +243,9 @@ def merge_and_finalize(gen_id: str) -> None:
         key = final_key(str(gen.id), gen.output_format.value)
         get_storage().save(key, audio_bytes)
         gen.audio_key = key
-        gen.audio_url = get_storage().url(key)
+        # Stable, non-expiring playback URL. R2 presigned URLs expire after an
+        # hour, so they must never be persisted here.
+        gen.audio_url = f"/api/v1/generations/{gen.id}/audio"
         gen.estimated_duration = int(duration_ms / 1000)
         set_status(db, gen, GenerationStatus.completed)
     except Exception as exc:  # noqa: BLE001

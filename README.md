@@ -8,14 +8,14 @@ See [SRS.md](SRS.md) for the full specification and [stack.md](stack.md) for the
 
 ```
 Prompt (REST) → FastAPI → Celery → Intent → (Web Search) → Script LLM (StepFun)
-             → Validator → Chunker → Parallel TTS (StepAudio 2.5) → Merger (pydub/ffmpeg)
+             → Validator → Chunker → Parallel TTS (StepAudio 3) → Merger (pydub/ffmpeg)
              → Storage (R2/local) + Postgres history
 ```
 
 - **Frontend:** Next.js 16 + TypeScript (TanStack Query + Zustand)
 - **Backend:** FastAPI + Celery + Redis + PostgreSQL
 - **LLM:** StepFun (`step-3.7-flash`) via OpenAI-compatible API
-- **TTS:** StepAudio 2.5 (`stepaudio-2.5-tts`), 1000-char input limit, inline `()` instructions
+- **TTS:** StepAudio 3 (`stepaudio-3-tts`), 1000-char input limit, 500-char global instruction, inline `()` performance cues
 - **Search:** Tavily (optional, triggered by intent/keywords)
 - **Storage:** Cloudflare R2 (S3-compatible) or local filesystem for dev
 
@@ -113,7 +113,7 @@ All settings are environment variables, documented in [backend/.env.example](bac
 | `STEP_API_KEY` | — | StepFun API key |
 | `STEP_LLM_MODEL` | `step-3.7-flash` | Script generation model |
 | `STEP_INTENT_MODEL` | `step-3.5-flash` | Intent analysis model |
-| `STEP_TTS_MODEL` | `stepaudio-2.5-tts` | TTS model |
+| `STEP_TTS_MODEL` | `stepaudio-3-tts` | TTS model |
 | `TAVILY_API_KEY` | — | Required only for research mode |
 | `STORAGE_BACKEND` | `local` | `local` or `r2` |
 | `TTS_MAX_CHARS` | `1000` | StepAudio per-request char limit |

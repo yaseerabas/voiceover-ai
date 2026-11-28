@@ -20,7 +20,12 @@ class Settings(BaseSettings):
     step_base_url: str = "https://api.stepfun.ai/v1"
     step_llm_model: str = "step-3.7-flash"
     step_intent_model: str = "step-3.5-flash"
-    step_tts_model: str = "stepaudio-2.5-tts"
+    step_tts_model: str = "stepaudio-3-tts"
+    # StepAudio 3 allows up to 500 chars of global delivery guidance
+    # (StepAudio 2.5 was capped at 200).
+    step_tts_instruction_max_chars: int = 500
+    # StepAudio defaults; exposed so a single generation can be tuned later.
+    step_tts_sample_rate: int = 24000
 
     # --- Tavily search ---
     tavily_api_key: str = ""

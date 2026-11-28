@@ -1,9 +1,9 @@
 """Script chunking — split segments into TTS-compatible chunks.
 
-StepAudio 2.5 supports ~1000 characters per synthesis request. Chunks are built
-by accumulating full sentences up to a budget of max_chars minus the length of
-the segment's global instruction minus a safety margin (inline () instructions
-in the text also consume budget).
+StepAudio 3 accepts up to 1,000 characters per synthesis request. Chunks are
+built by accumulating full sentences up to a budget of max_chars minus the
+length of the segment's global instruction minus a safety margin (inline ()
+instructions in the text also consume budget).
 """
 from dataclasses import dataclass
 

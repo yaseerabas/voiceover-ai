@@ -1,11 +1,12 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { ArrowLeftIcon, DownloadIcon, RefreshCcwIcon } from "lucide-react";
 import { api } from "@/lib/api";
 import { useGeneration, useRetryGeneration, useVoices } from "@/lib/hooks";
 import { useGenerationStore } from "@/lib/store";
+import { toast } from "@/lib/toast";
 import type { Generation } from "@/lib/api";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
@@ -19,22 +20,77 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { StatusBadge } from "./status-badge";
 
-const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL ?? "http://localhost:8000";
-
 function useVoiceName(id: string | null): string {
   const { data: voices } = useVoices();
   return voices?.find((v) => v.id === id)?.name ?? id ?? "Default";
 }
 
-function downloadAudio(id: string, format: string) {
-  api.getGenerationAudio(id).then((blob) => {
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = `voiceover-${id}.${format}`;
-    a.click();
-    URL.revokeObjectURL(url);
-  });
+async function downloadAudio(id: string, format: string) {
+  const blob = await api.getGenerationAudio(id);
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = `voiceover-${id}.${format}`;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  // Give the browser a moment to start the download before revoking the URL.
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+/**
+ * Audio is downloaded through the API and played from a blob URL. This works
+ * for both local and R2 storage, where a direct URL would expire, may be
+ * served with the wrong content type, or may be blocked by CORS.
+ */
+function AudioPlayer({ generationId }: { generationId: string }) {
+  const [src, setSrc] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    let cancelled = false;
+    let objectUrl: string | null = null;
+
+    api
+      .getGenerationAudio(generationId)
+      .then((blob) => {
+        if (cancelled) return;
+        objectUrl = URL.createObjectURL(blob);
+        setSrc(objectUrl);
+      })
+      .catch((err: unknown) => {
+        if (cancelled) return;
+        setError(err instanceof Error ? err.message : "Could not load audio");
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false);
+      });
+
+    return () => {
+      cancelled = true;
+      if (objectUrl) URL.revokeObjectURL(objectUrl);
+    };
+  }, [generationId]);
+
+  if (loading) {
+    return (
+      <div className="flex h-9 w-full max-w-md items-center gap-2 text-sm text-muted-foreground">
+        <Spinner />
+        Loading audio…
+      </div>
+    );
+  }
+
+  if (error || !src) {
+    return (
+      <p className="text-sm text-destructive">
+        Audio could not be loaded{error ? `: ${error}` : "."}
+      </p>
+    );
+  }
+
+  return <audio controls preload="metadata" src={src} className="h-9 w-full max-w-md" />;
 }
 
 function ScriptView({ generation }: { generation: Generation }) {
@@ -164,12 +220,12 @@ export function GenerationDetail({ id }: { id: string }) {
     await retry.mutateAsync(id);
   }
 
-  function handleDownload() {
-    api.getGenerationAudio(id).then(
-      () => {},
-      () => {},
-    );
-    downloadAudio(id, outputFormat);
+  async function handleDownload() {
+    try {
+      await downloadAudio(id, outputFormat);
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Could not download audio");
+    }
   }
 
   return (
@@ -217,15 +273,15 @@ export function GenerationDetail({ id }: { id: string }) {
 
           <div className="flex flex-wrap items-center gap-3">
             {data.status === "completed" && data.audio_url && (
-              <>
-                <Button onClick={handleDownload}>
-                  <DownloadIcon data-icon="inline-start" />
-                  Download audio
-                </Button>
-                {data.audio_url.startsWith("/") && (
-                  <audio controls src={`${API_BASE_URL}${data.audio_url}`} className="h-9" />
-                )}
-              </>
+              <div className="flex w-full flex-col gap-3">
+                <AudioPlayer key={id} generationId={id} />
+                <div>
+                  <Button onClick={handleDownload}>
+                    <DownloadIcon data-icon="inline-start" />
+                    Download audio
+                  </Button>
+                </div>
+              </div>
             )}
             {data.status === "failed" && (
               <Button variant="outline" onClick={handleRetry} disabled={retry.isPending}>

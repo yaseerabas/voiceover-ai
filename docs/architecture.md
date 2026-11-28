@@ -51,7 +51,7 @@ Next.js frontend  ───────────────►  FastAPI (API
 
 ```
 Prompt (REST) → FastAPI → Celery → Intent → (Web Search) → Script LLM (StepFun)
-             → Validator → Chunker → Parallel TTS (StepAudio 2.5) → Merger (pydub/ffmpeg)
+             → Validator → Chunker → Parallel TTS (StepAudio 3) → Merger (pydub/ffmpeg)
              → Storage (R2/local) + Postgres history
 ```
 
@@ -298,7 +298,7 @@ Pure functions that clean and validate script segments before TTS:
 
 ### 6.6 `chunker.py`
 
-Splits script segments into TTS-compatible chunks. StepAudio 2.5 has a ~1000
+Splits script segments into TTS-compatible chunks. StepAudio 3 has a 1,000
 character per-request limit. Chunking is **never** a fixed character split:
 
 - Budget = `max_chars − instruction length − safety_margin` (defaults 1000/50).
@@ -309,10 +309,12 @@ character per-request limit. Chunking is **never** a fixed character split:
 
 ### 6.7 `tts.py`
 
-One call to StepAudio 2.5 (`stepaudio-2.5-tts`) via the OpenAI-compatible
-`/audio/speech` endpoint per chunk. Voice + inline instruction + text. Reads
-back the audio with pydub for a best-effort duration measurement (failures are
-logged, not fatal).
+One call to StepAudio 3 (`stepaudio-3-tts`) via the OpenAI-compatible
+`/audio/speech` endpoint per chunk. Sends voice, the segment's global
+`instruction` (max 500 chars), optional `language` code, and the text with its
+inline `()` performance cues. Reads back the audio with pydub for a best-effort
+duration measurement (failures are logged, not fatal). PCM output is decoded as
+raw 16-bit audio at the configured sample rate.
 
 ### 6.8 `merger.py`
 
@@ -327,8 +329,8 @@ Abstract `StorageBackend` with two implementations:
 
 - **LocalBackend** — filesystem under `local_audio_dir` for development and
   tests. Path-traversal guarded.
-- **R2Backend** — Cloudflare R2 via boto3 (S3-compatible), presigned URLs for
-  download.
+- **R2Backend** — Cloudflare R2 via boto3 (S3-compatible). Objects are uploaded
+  with their proper `audio/*` content type; playback is proxied by the API.
 
 Key layout: chunks at `audio/{generation_id}/{chunk_id}.{fmt}`, final merged
 audio at `final/{generation_id}.{fmt}`. A module-level singleton caches the
@@ -346,9 +348,9 @@ Base path `/api/v1` (CORS allows `http://localhost:3000` by default).
 | `POST` | `/generations` | Create a generation → `202` + id (enqueues Celery task) |
 | `GET` | `/generations` | Paginated history (`offset`/`limit`, newest first) |
 | `GET` | `/generations/{id}` | Generation detail incl. chunks |
-| `GET` | `/generations/{id}/audio` | Download merged audio (FileResponse locally, presigned redirect on R2) |
+| `GET` | `/generations/{id}/audio` | Stream merged audio for playback/download (proxied for local and R2) |
 | `POST` | `/generations/{id}/retry` | Re-run a failed generation (only `failed` → `queued`) |
-| `GET` | `/voices` | Voice catalog from `app/data/voices.json` |
+| `GET` | `/voices` | System voice catalog; `?include_cloned=true` also lists cloned voices |
 
 Notable behaviors:
 
@@ -369,7 +371,7 @@ All settings are environment variables, documented in
 | `DATABASE_URL` | `sqlite:///./data/dev.db` | PostgreSQL for prod; SQLite for dev |
 | `REDIS_URL` | `redis://localhost:6379/0` | Celery broker + result backend |
 | `STEP_API_KEY` / `STEP_BASE_URL` | — / `https://api.stepfun.ai/v1` | StepFun (LLM + TTS) |
-| `STEP_LLM_MODEL` / `STEP_INTENT_MODEL` / `STEP_TTS_MODEL` | `step-3.7-flash` / `step-3.5-flash` / `stepaudio-2.5-tts` | Model selection |
+| `STEP_LLM_MODEL` / `STEP_INTENT_MODEL` / `STEP_TTS_MODEL` | `step-3.7-flash` / `step-3.5-flash` / `stepaudio-3-tts` | Model selection |
 | `TAVILY_API_KEY` | — | Research mode only |
 | `STORAGE_BACKEND` | `local` | `local` or `r2` (+ R2 endpoint/keys/bucket) |
 | `TTS_MAX_CHARS` / `TTS_SAFETY_MARGIN` | `1000` / `50` | Chunker budget |

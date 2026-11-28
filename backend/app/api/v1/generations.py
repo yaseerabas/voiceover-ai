@@ -1,14 +1,12 @@
 """Generation endpoints."""
-from pathlib import Path
+import logging
 from uuid import UUID
 
-from fastapi import APIRouter, HTTPException, Query
-from fastapi.responses import FileResponse, RedirectResponse
+from fastapi import APIRouter, HTTPException, Query, Response
 from sqlalchemy import func, select
 from sqlalchemy.orm import selectinload
 
 from app.api.deps import DbSession
-from app.core.config import get_settings
 from app.models import Generation, GenerationStatus
 from app.schemas.generation import (
     CreateGeneration,
@@ -17,6 +15,8 @@ from app.schemas.generation import (
     GenerationRead,
 )
 from app.workers.tasks import run_generation
+
+logger = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/generations", tags=["generations"])
 
@@ -76,31 +76,36 @@ def get_generation(generation_id: UUID, db: DbSession) -> Generation:
 
 
 @router.get("/{generation_id}/audio")
-def get_generation_audio(generation_id: UUID, db: DbSession):
-    """Download the merged audio. Local: FileResponse. R2: redirect to presigned URL."""
+def get_generation_audio(generation_id: UUID, db: DbSession) -> Response:
+    """Serve the merged audio for playback and download.
+
+    Audio is proxied through the API for every storage backend. This keeps the
+    URL stable (R2 presigned URLs expire), avoids CORS issues for the browser's
+    <audio> element, and guarantees a correct audio/* content type.
+    """
     gen = db.get(Generation, generation_id)
     if gen is None:
         raise HTTPException(status_code=404, detail="generation not found")
     if gen.status != GenerationStatus.completed or not gen.audio_key:
         raise HTTPException(status_code=409, detail="audio not ready yet")
 
-    settings = get_settings()
-    if settings.storage_backend == "r2":
-        url = gen.audio_url
-        if not url:
-            from app.services.storage import get_storage
+    from app.services.storage import get_storage, media_type_for
 
-            url = get_storage().url(gen.audio_key)
-        return RedirectResponse(url=url)
+    try:
+        audio = get_storage().read(gen.audio_key)
+    except Exception as exc:  # noqa: BLE001 — missing object or storage outage
+        logger.warning("could not read audio for generation %s: %s", generation_id, exc)
+        raise HTTPException(status_code=404, detail="audio file missing") from exc
 
-    from app.services.storage import get_storage
-
-    local = get_storage()
-    path = local._resolve(gen.audio_key)  # noqa: SLF001 — LocalBackend path helper
-    if not path.exists():
-        raise HTTPException(status_code=404, detail="audio file missing")
-    media_type = f"audio/{gen.output_format.value}"
-    return FileResponse(path=path, media_type=media_type, filename=f"voiceover-{generation_id}.{gen.output_format.value}")
+    filename = f"voiceover-{generation_id}.{gen.output_format.value}"
+    return Response(
+        content=audio,
+        media_type=media_type_for(gen.audio_key),
+        headers={
+            "Content-Disposition": f'inline; filename="{filename}"',
+            "Cache-Control": "private, max-age=300",
+        },
+    )
 
 
 @router.post("/{generation_id}/retry", response_model=GenerationRead)

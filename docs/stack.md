@@ -9,7 +9,7 @@
 | Cache            | Redis                               |
 | Queue            | Celery + Redis                      |
 | LLM              | StepFun LLM                         |
-| TTS              | StepAudio 2.5 TTS                   |
+| TTS              | StepAudio 3 TTS                     |
 | Audio Processing | FFmpeg + pydub                      |
 | Search           | Tavily/Exa/Brave/Serper             |
 | Storage          | Cloudflare R2 (S3-compatible)       |

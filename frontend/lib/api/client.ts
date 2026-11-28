@@ -84,8 +84,8 @@ export const api = {
     });
   },
 
-  /** List available voices. */
+  /** List available voices (system + cloned). */
   listVoices(): Promise<Voice[]> {
-    return request<Voice[]>("/api/v1/voices");
+    return request<Voice[]>("/api/v1/voices?include_cloned=true");
   },
 };

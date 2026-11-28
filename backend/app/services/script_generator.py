@@ -18,7 +18,12 @@ User request: {prompt}
 Language: {language}
 Target duration: {duration}
 Voice style: {voice_style}
-{research_context}Return only a JSON object conforming to the specified schema."""
+{research_context}Make the delivery genuinely performed: choose a clear persona and emotional arc,
+set the overall tone in each segment's "instruction", and add purposeful inline
+performance cues in parentheses in the spoken text. Keep every segment under
+1,000 characters.
+
+Return only a JSON object conforming to the specified schema."""
 
 
 def _build_user_message(prompt: str, intent: Intent, search_context: str = "") -> str:

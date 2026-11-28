@@ -17,24 +17,25 @@ function formatDate(iso: string): string {
 
 function GenerationCard({ generation }: { generation: Generation }) {
   const running = generation.status !== "completed" && generation.status !== "failed";
+  const title = generation.title ?? generation.prompt.slice(0, 60);
+  const meta = `${generation.content_type ?? "—"} · ${generation.voice_id ?? "default voice"}`;
 
   return (
-    <Card className="flex flex-col gap-3">
-      <Link
-        href={`/generations/${generation.id}`}
-        className="flex flex-col gap-1.5"
-      >
-        <div className="flex items-center justify-between gap-3">
-          <strong className="truncate">
-            {generation.title ?? generation.prompt.slice(0, 60)}
+    <Card className="px-4">
+      <Link href={`/generations/${generation.id}`} className="flex min-w-0 flex-col gap-1.5">
+        <div className="flex min-w-0 items-center justify-between gap-3">
+          <strong className="min-w-0 flex-1 truncate" title={title}>
+            {title}
           </strong>
-          <StatusBadge status={generation.status} />
-        </div>
-        <div className="flex items-center justify-between gap-3 text-sm text-muted-foreground">
-          <span className="truncate">
-            {generation.content_type ?? "—"} · {generation.voice_id ?? "default voice"}
+          <span className="shrink-0">
+            <StatusBadge status={generation.status} />
           </span>
-          <span className="shrink-0">{formatDate(generation.created_at)}</span>
+        </div>
+        <div className="flex min-w-0 items-center justify-between gap-3 text-sm text-muted-foreground">
+          <span className="min-w-0 truncate" title={meta}>
+            {meta}
+          </span>
+          <span className="shrink-0 tabular-nums">{formatDate(generation.created_at)}</span>
         </div>
       </Link>
       {running && (
@@ -48,7 +49,7 @@ function ListSkeleton() {
   return (
     <div className="flex flex-col gap-3">
       {Array.from({ length: 5 }).map((_, i) => (
-        <Card key={i} className="flex flex-col gap-3">
+        <Card key={i} className="flex flex-col gap-3 px-4">
           <Skeleton className="h-5 w-2/3" />
           <Skeleton className="h-4 w-1/2" />
         </Card>

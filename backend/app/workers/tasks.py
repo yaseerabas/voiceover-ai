@@ -64,6 +64,7 @@ def synthesize_chunk(self, chunk_id: str) -> str:
                 instruction=chunk.instruction,
                 text=chunk.text,
                 response_format=gen.output_format.value,
+                language=gen.language,
             )
         except Exception as exc:
             chunk.retry_count += 1
